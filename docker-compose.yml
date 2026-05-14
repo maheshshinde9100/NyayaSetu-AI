@@ -1,0 +1,25 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - .env:/app/.env
+      - ./legal_ai.db:/app/legal_ai.db
+      - ./faiss_index.bin:/app/faiss_index.bin
+      - ./faiss_meta.pkl:/app/faiss_meta.pkl
+    environment:
+      - PORT=8000
+    restart: always
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: always

@@ -81,19 +81,13 @@ It does **NOT replace a lawyer**, but acts as a **first step guidance system**, 
 ```
 legal-ai/
 │
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── context/
-│   │   ├── pages/
-│   │   └── services/
-│
-├── backend/
-│   ├── app/
-│   ├── routes/
-│   └── chat.py
-│
-├── .gitignore
+├── app/                # FastAPI backend
+├── frontend/           # React + Vite frontend
+├── data/               # Data files
+├── requirements.txt    # Backend dependencies
+├── docker-compose.yml  # Docker orchestration
+├── Dockerfile.backend  # Backend Docker configuration
+├── .dockerignore       # Docker ignore rules
 └── README.md
 ```
 
@@ -162,9 +156,25 @@ npm install
 npm run dev
 ```
 
+
 ---
 
-## 🌍 Environment Variables
+### 🔹 4. Docker Setup (Recommended)
+
+If you have Docker and Docker Compose installed, you can run the entire stack with a single command:
+
+```bash
+# Build and start the containers
+docker-compose up --build
+```
+
+The application will be available at:
+* Frontend: http://localhost:3000
+* Backend: http://localhost:8000
+
+**Note:** Make sure to create a `.env` file in the root directory with your `GROQ_API_KEY` before running Docker.
+
+---
 
 ### Backend
 
