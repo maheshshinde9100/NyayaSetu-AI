@@ -1,19 +1,24 @@
 const BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
-export const sendMessageToBackend = async (message) => {
+export const sendMessageToBackend = async (message, token, session_id = "default-session") => {
   try {
+    const headers = {
+      "Content-Type": "application/json",
+    };
+
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
     const res = await fetch(`${BASE_URL}/chat`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: headers,
       body: JSON.stringify({
         message: message,
-        session_id: "default-session",
+        session_id: session_id,
       }),
     });
 
-    // ✅ Handle non-200 responses properly
     if (!res.ok) {
       const errorText = await res.text();
       console.error("API ERROR:", errorText);
@@ -21,8 +26,6 @@ export const sendMessageToBackend = async (message) => {
     }
 
     const data = await res.json();
-
-    // ✅ Safety check
     if (!data) {
       throw new Error("Empty response from server");
     }
@@ -31,12 +34,33 @@ export const sendMessageToBackend = async (message) => {
 
   } catch (error) {
     console.error("🚨 Chat API error:", error);
-
-    // ✅ Return safe fallback (prevents UI crash)
     return {
       answer: "⚠️ Unable to connect to server. Please try again.",
       confidence: 0,
       sources: []
     };
+  }
+};
+
+export const clearChatHistory = async (token, session_id = "default-session") => {
+  try {
+    const headers = {};
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const res = await fetch(`${BASE_URL}/chat/${session_id}`, {
+      method: "DELETE",
+      headers: headers,
+    });
+
+    if (!res.ok) {
+      throw new Error(`Failed to clear history: ${res.status}`);
+    }
+
+    return await res.json();
+  } catch (error) {
+    console.error("🚨 Clear history error:", error);
+    throw error;
   }
 };

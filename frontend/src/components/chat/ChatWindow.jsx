@@ -103,7 +103,7 @@ export default function ChatWindow() {
 
     try {
       const token = await getToken()
-      const data = await sendMessageToBackend(query, token)
+      const data = await sendMessageToBackend(query, token, chatId)
 
       const aiMsg = {
         id: uuidv4(),
