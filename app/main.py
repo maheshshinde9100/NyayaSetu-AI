@@ -42,6 +42,12 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"DB init failed: {e}")
 
+    # Check for critical environment variables
+    if not os.getenv("GROQ_API_KEY"):
+        logger.error("❌ GROQ_API_KEY is missing! Backend will use fallback responses.")
+    if not os.getenv("HF_TOKEN"):
+        logger.warning("⚠️ HF_TOKEN is missing! HuggingFace API may fail or be rate-limited.")
+
     try:
         vector_store.load_index()
         logger.info("✅ FAISS index loaded")
