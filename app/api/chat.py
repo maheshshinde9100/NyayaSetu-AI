@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Request, Depends
 from pydantic import BaseModel
 
-from app.services.memory import add_message, get_history
+from app.services.memory import add_message, get_history, clear_history
 from app.services.intent import detect_intent
 from app.services.llm import query_groq_llm
 from app.services.safety import validate_response
@@ -9,6 +9,14 @@ from app.services.legal_advisor import generate_legal_advice
 from app.utils.auth import get_current_user
 
 router = APIRouter()
+
+
+@router.delete("/chat/{session_id}")
+async def delete_chat(session_id: str, user=Depends(get_current_user)):
+    user_id = user.id
+    full_session_id = f"{user_id}-{session_id}"
+    clear_history(full_session_id)
+    return {"message": "Chat history cleared successfully"}
 
 
 class ChatRequest(BaseModel):

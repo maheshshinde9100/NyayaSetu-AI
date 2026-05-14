@@ -48,17 +48,18 @@ def query_groq_llm(
     api_key = os.getenv("GROQ_API_KEY")
 
     if not api_key:
-        raise ValueError("GROQ_API_KEY not set")
+        logger.error("GROQ_API_KEY is not set")
+        return fallback_response("english")
 
     # Detect style
     style = detect_language_style(user_query)
 
-    # ✅ NEW: Build context from FAISS
+    # ✅ Build context from FAISS
     context = ""
     if retrieved_chunks:
         context = "\n\n".join(retrieved_chunks[:5])
 
-    # ✅ UPDATED system prompt (RAG aware)
+    # ✅ System prompt (RAG aware)
     system_prompt = f"""
 You are a legal awareness assistant for Indian users.
 
@@ -99,8 +100,7 @@ Context:
 Conversation History:
 {history}
 
-User Query:
-{user_query}
+User Query: {user_query}
 """
 
     payload = {
@@ -110,7 +110,7 @@ User Query:
             {"role": "user", "content": user_prompt},
         ],
         "temperature": 0.3,
-        "max_tokens": 500,
+        "max_tokens": 800,
     }
 
     headers = {
@@ -129,79 +129,24 @@ User Query:
         )
 
         if response.status_code != 200:
-            logger.error(f"Groq API Error: {response.text}")
+            logger.error(f"Groq API Error: {response.status_code} - {response.text}")
             return fallback_response(style)
 
         data = response.json()
 
         if "choices" not in data or not data["choices"]:
+            logger.error(f"Invalid response structure from Groq: {data}")
             return fallback_response(style)
 
         answer = data["choices"][0]["message"]["content"].strip()
-        return answer if answer else fallback_response(style)
-
-    except Exception as e:
-        logger.error(f"Groq request failed: {e}")
-        return fallback_response(style)
-
-    # User prompt
-    user_prompt = f"""
-User communication style: {style}
-
-Conversation History:
-{history}
-
-User Query:
-{user_query}
-"""
-
-    payload = {
-        "model": MODEL_NAME,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        "temperature": 0.3,
-        "max_tokens": 500,
-    }
-
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-    }
-
-    # ─────────────────────────────
-    # API CALL
-    # ─────────────────────────────
-    try:
-        logger.info(f"Calling Groq... (Style: {style})")
-
-        response = requests.post(
-            GROQ_API_URL,
-            headers=headers,
-            json=payload,
-            timeout=30,
-        )
-
-        if response.status_code != 200:
-            logger.error(f"Groq API Error: {response.text}")
-            return fallback_response(style)
-
-        data = response.json()
-
-        if "choices" not in data or not data["choices"]:
-            logger.error(f"Invalid response: {data}")
-            return fallback_response(style)
-
-        answer = data["choices"][0]["message"]["content"].strip()
-
+        
         if not answer:
             return fallback_response(style)
 
         return answer
 
     except Exception as e:
-        logger.error(f"Groq request failed: {e}")
+        logger.error(f"Groq request failed: {str(e)}")
         return fallback_response(style)
 
 
